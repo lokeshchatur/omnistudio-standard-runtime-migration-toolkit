@@ -1,7 +1,7 @@
 {
   "name": "omnistudio-standard-runtime-toolkit",
   "version": "1.0.0",
-  "createdAt": "2026-12-05T14:02:49.717Z",
+  "createdAt": "2026-12-05T15:37:17.646Z",
   "files": {
     ".gitignore": {
       "bytes": 128,
@@ -16,8 +16,8 @@
       "sha256": "8449b38ffbc0fbea497bd37a4c1f0de27bd5ee7af8cb956d4da670da50adea2c"
     },
     "README.md": {
-      "bytes": 4971,
-      "sha256": "5199149a0db7e46f6479834214ba59c61e86e07c7fb6d5b1277dac51c8fc71d7"
+      "bytes": 11011,
+      "sha256": "f885428ae71005e3d7f1165168aa50f25985e67b0467f8f12819e754e73899c3"
     },
     "bundle-files.txt": {
       "bytes": 909,

@@ -45,6 +45,88 @@ An assessment can skip core definitions on an org whose standard data model and 
 
 Salesforce's Foundation migration guide specifies a single Migrate-mode run per development sandbox; repeating it can overwrite previously migrated components. Use a fresh development sandbox when another complete run is required. See the [Foundation migration procedure](https://help.salesforce.com/s/articleView?id=xcloud.os_migrate_phase1_step3_migrate_foundation_std_dm_std_runtime.htm&language=en_US&type=5).
 
+## Salesforce Support guidance: Core Runtime migration
+
+The following guidance was supplied by the maintainer from a Salesforce Support conversation. It describes the migration and LWC communication scenarios discussed with Support; confirm applicability to your org, installed packages and supported component versions. “Core Runtime” below refers to the Salesforce standard runtime.
+
+### OmniScripts created with the managed package
+
+Support advised that OmniScripts created in the managed package runtime are generally deployable into Core Runtime orgs, provided they are not tightly coupled to managed-package-only components or objects. The main areas requiring adjustment are:
+
+- Embedded custom LWCs.
+- `omnistudio__` namespace references.
+- Managed-package DocGen components.
+- Managed-package object references.
+- Permission dependencies.
+
+Direct dependencies on managed-package `omnistudio__` data-model objects can require additional migration work. After deployment, deactivate/reactivate the affected OmniScripts and validate Integration Procedures, Apex Remote Actions, DocGen execution flows and Experience Cloud runtime access. Support strongly recommended regression testing **all Integration Procedures and Remote Actions** after deployment.
+
+### DocGen components
+
+Support identified these references as managed-package components:
+
+```text
+omnistudio__clmOsDocxGenerateDocument
+omnistudio__clmSelectableItems
+```
+
+In the Core Runtime production scenario described to Support, these components were unavailable and the references would not resolve. Reconfigure the affected OmniScript elements to use Core-native DocGen components where applicable. Validate every DocGen flow end to end after migration: namespace issues may appear only during runtime execution.
+
+### Permission sets and Experience Cloud users
+
+In the production scenario discussed, managed-package `omnistudio__` objects were absent. Custom permission sets granting access or field-level security (FLS) to those objects therefore could not be reused as-is. Support recommended:
+
+- Assign the appropriate OmniStudio permission set licenses (PSLs).
+- Use the standard OmniStudio User/Admin permission sets appropriate to the target org.
+- Create supplemental custom permission sets for custom objects/components where required.
+- Review additional runtime permissions for Experience Cloud users according to the portal architecture.
+
+### Custom LWC communication after removing OmniScriptBaseMixin
+
+Support explained that, in the reported configuration where removing `OmniscriptBaseMixin` was required, the previous runtime bridge allowing custom LWCs to control OmniScript execution was no longer active. Events such as `omninextstep` and `omniupdatedatabynode` were still being emitted, but the OmniScript runtime was no longer registering the corresponding DOM-event listeners.
+
+Support attributed that behavior to the missing runtime bridge, rather than incorrect event names, payloads or dispatch implementation. This diagnosis is specific to the reported configuration; it is not an instruction to remove the mixin from every custom LWC.
+
+#### Path A: Restore the runtime bridge to unblock the release
+
+Support recommended deploying the OmniStudio customization components to supply the runtime assets, message channels and integration layer required for the existing OmniScript–LWC communication model:
+
+1. Obtain the required NPM repository access. See [installation prerequisites](docs/INSTALLATION.md) and the [Support request template](templates/SUPPORT_REQUEST.md).
+2. Install `@omnistudio/omniscript_customization@254.0.0`, or a higher version confirmed compatible with the target org.
+3. Deploy the package folders in this order: **`/labels` → `/messageChannels` → `/lwc`**.
+4. Re-test OmniScript behavior and custom LWC communication after deployment.
+
+This is the short-term workaround proposed by Support. The pinned Migration Assistant in this toolkit references bundle version `250.0.0`; the supplied guidance recommends `254.0.0` or higher. Resolve that compatibility difference with Support before installation. The README guidance does not change the pinned assistant, download the bundle or deploy these resources automatically.
+
+#### Path B: Refactor to a Core-native interaction model
+
+For long-term Core alignment, Support recommended that the OmniScript control its own execution flow while custom LWCs handle UI and data input. The suggested refactoring directions were:
+
+| Existing mechanism | Support's suggested Core-native direction |
+| --- | --- |
+| `omniNextStep()` | OmniScript Navigation Action element |
+| `omniPrevStep()` | Built-in step navigation configuration |
+| `omniUpdateDataJson()` | Set Values element or Data Mapper step |
+| `omniApplyCallResp()` | Integration Procedure action within the OmniScript |
+| `pubsub` | Lightning Message Service (LMS) or a supported OmniStudio messaging layer |
+
+These are architectural refactoring directions, not automatic one-for-one API replacements. Preserve the original data, navigation and response behavior when redesigning each flow.
+
+In this model, the LWC reads `@api omniJsonData`, captures user input and passes data back through the supported declarative interaction mechanism configured for the target runtime. The OmniScript owns navigation and execution. Support recommended **Path A to unblock the current release** and **Path B for long-term stability and Core alignment**.
+
+### Recommended regression testing before go-live
+
+- All custom LWCs and their data/state behavior.
+- Event-driven OmniScript communication.
+- OmniScript activation/deactivation and reactivation after deployment.
+- All Integration Procedures.
+- All Apex Remote Actions.
+- Every DocGen generation flow, end to end.
+- Experience Cloud runtime access and permissions.
+- LMS/pubsub communication flows.
+
+Record the results and remaining blockers in the assessment/migration status. Continue working with Support if refactoring or runtime testing exposes additional blockers.
+
 ## Local verification
 
 ```powershell
