@@ -1,0 +1,7 @@
+{
+  "targetOrg": "YOUR_SANDBOX_ALIAS",
+  "expectedOrgId": "REPLACE_WITH_18_CHARACTER_SANDBOX_ORG_ID",
+  "apiVersion": "68.0",
+  "namespace": "omnistudio",
+  "workDir": "./work"
+}

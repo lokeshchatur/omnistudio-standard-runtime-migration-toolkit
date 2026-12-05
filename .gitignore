@@ -1,0 +1,14 @@
+node_modules/
+work/
+.migration-state/
+config.local.json
+*.local.json
+.sf/
+.sfdx/
+.env
+.env.*
+.npmrc
+*.log
+*.zip
+*.tgz
+coverage/

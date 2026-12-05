@@ -1,0 +1,19 @@
+{
+  "name": "omnistudio-standard-runtime-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reusable assessment, migration preparation and offline reporting helpers",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "check": "node scripts/check-bundle.cjs",
+    "bundle": "node scripts/package-bundle.cjs"
+  },
+  "dependencies": {
+    "@salesforce/core": "8.32.6",
+    "@salesforce/plugin-omnistudio-migration-tool": "2.0.0-rc.71",
+    "@xmldom/xmldom": "0.9.10",
+    "jsdom": "25.0.1",
+    "jszip": "3.10.1"
+  }
+}

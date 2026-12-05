@@ -1,0 +1,9 @@
+{
+  "title": "OmniStudio migration readiness assessment",
+  "asOf": "REPLACE: date, time and timezone of this status snapshot",
+  "summary": "REPLACE: evidence-based readiness decision and actual migration/deployment/UAT status. Do not leave this example as a factual status.",
+  "outstandingActions": [
+    "REPLACE: prerequisite, dependency, manual task or validation still required, with owner"
+  ],
+  "evidenceFiles": []
+}
