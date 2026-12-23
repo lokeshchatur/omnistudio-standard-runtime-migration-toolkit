@@ -34,9 +34,8 @@ async function checkedOrg(cfg) {
   if (rows.length !== 1 || rows[0].Id !== cfg.expectedOrgId || rows[0].IsSandbox !== true) throw Error('Target must match expectedOrgId and be a sandbox.');
   return { org, c, organization: rows[0] };
 }
-function requireApply(cfg) {
-  const args = process.argv.slice(2);
-  if (!args.includes('--apply') || args[args.indexOf('--confirm-org') + 1] !== cfg.expectedOrgId) {
+function requireApply(cfg, args = process.argv.slice(2)) {
+  if (!args.includes('--apply') || !args.includes('--confirm-org') || args[args.indexOf('--confirm-org') + 1] !== cfg.expectedOrgId) {
     throw Error('Org writes require --apply --confirm-org <expectedOrgId>. Review the runbook first.');
   }
 }

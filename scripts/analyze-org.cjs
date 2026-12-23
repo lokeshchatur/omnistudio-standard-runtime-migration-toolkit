@@ -2,7 +2,8 @@ const fs=require('fs'),path=require('path');
 const {config}=require('./lib/config.cjs');
 const cfg=config(),out=cfg.work,read=n=>{const x=JSON.parse(fs.readFileSync(path.join(out,n),'utf8'));if(!Array.isArray(x))throw Error(n+' is unavailable; resolve collection errors before analysis.');return x;};
 const write=(n,x)=>fs.writeFileSync(path.join(out,n),JSON.stringify(x,null,2)+'\n');
-const parse=s=>{try{return JSON.parse(s);}catch{return null;}};
+const parseErrors=[];
+const parse=s=>{if(!s)return null;try{return JSON.parse(s);}catch(error){parseErrors.push(error.message);return null;}};
 function walk(x,p,fn){if(Array.isArray(x))x.forEach((v,i)=>walk(v,`${p}[${i}]`,fn));else if(x&&typeof x==='object')for(const[k,v]of Object.entries(x)){fn(k,v,p+'.'+k);walk(v,p+'.'+k,fn);}}
 const ps=read('org-OmniProcess.json'),es=read('org-OmniProcessElement.json'),ds=read('org-OmniDataTransform.json'),cs=read('org-OmniUiCard.json'),items=read('org-OmniDataTransformItem.json');
 const elements=new Map;for(const e of es){if(!elements.has(e.OmniProcessId))elements.set(e.OmniProcessId,[]);elements.get(e.OmniProcessId).push(e);}
@@ -28,7 +29,8 @@ for(const r of ps){const row={kind:r.IsIntegrationProcedure?'Integration Procedu
   if(/Integration Procedure Batch|Intelligence|OmniForm|Calculation|Matrix/.test(e.Type))signal(row,'UNSUPPORTED_FEATURE_REVIEW',e.Type,e.Name);
   if(row.kind==='Integration Procedure'&&/^(Request|Response)$/i.test(e.Name))signal(row,'RESERVED_IP_ELEMENT',e.Name,e.Name);
  }
- if(!r.IsWebCompEnabled&&!r.IsIntegrationProcedure)signal(row,'NON_LWC_REVIEW','IsWebCompEnabled=false; verify unused/test script or convert to LWC before a future migration.');
+ if(r.IsWebCompEnabled===false&&!r.IsIntegrationProcedure)signal(row,'NON_LWC_REVIEW','IsWebCompEnabled=false; verify unused/test script or convert to LWC before a future migration.');
+ if(!Object.hasOwn(r,'IsWebCompEnabled')&&!r.IsIntegrationProcedure)signal(row,'LWC_STATUS_UNKNOWN','IsWebCompEnabled was unavailable; review field access and compatibility.');
  rows.push(row);
 }
 for(const r of ds){const row={kind:'Data Mapper',id:r.Id,name:r.Name,version:r.VersionNumber,active:r.IsActive,type:r.Type,inputType:r.InputType,outputType:r.OutputType,standardDesigner:r.IsManagedUsingStdDesigner,references:[],signalCodes:[]};
@@ -40,7 +42,7 @@ for(const r of cs){const row={kind:'FlexCard',id:r.Id,name:r.Name,version:r.Vers
 }
 const dmFeatures=read('org-dm-feature-details.json');for(const r of dmFeatures){const row=rows.find(x=>x.id===r.Id);if(r.PreprocessorClassName||r.InputType==='SObject'||r.IsProcessSuperBulk)signal(row,'UNSUPPORTED_DM_FEATURE',JSON.stringify(r));}
 for(const row of rows){row.references=[...new Map(row.references.map(r=>[JSON.stringify(r),r])).values()];row.signalCodes=[...new Set(row.signalCodes)];
- row.assessment=row.signalCodes.some(c=>['PACKAGE_REFERENCE','UNSUPPORTED_DM_FEATURE','UNSUPPORTED_FEATURE_REVIEW','NON_LWC_REVIEW'].includes(c))?'Needs technical review':row.signalCodes.some(c=>['REMOTE_ACTION','CUSTOM_LWC','CUSTOMIZATION','EMBEDDED_OMNISCRIPT'].includes(c))?'Candidate with dependency changes/review':'Candidate; functional validation required';
+ row.assessment=row.signalCodes.some(c=>['PACKAGE_REFERENCE','UNSUPPORTED_DM_FEATURE','UNSUPPORTED_FEATURE_REVIEW','NON_LWC_REVIEW','LWC_STATUS_UNKNOWN'].includes(c))?'Needs technical review':row.signalCodes.some(c=>['REMOTE_ACTION','CUSTOM_LWC','CUSTOMIZATION','EMBEDDED_OMNISCRIPT'].includes(c))?'Candidate with dependency changes/review':'Candidate; functional validation required';
  if(!row.active)row.assessment='Inactive/history: '+row.assessment;
 }
 const remoteRefs=rows.filter(x=>x.kind==='OmniScript'||x.kind==='Integration Procedure').flatMap(r=>r.references.filter(x=>x.key==='remoteClass').map(x=>({component:r.name,version:r.version,active:r.active,...x})));
@@ -48,8 +50,10 @@ const missingDm=rows.flatMap(r=>r.references.filter(x=>['bundle','bundleName','d
 for(const miss of missingDm){const row=rows.find(r=>r.name===miss.name&&r.version===miss.version&&r.kind===miss.kind);if(!row.signalCodes.includes('UNRESOLVED_DM_REFERENCE'))signal(row,'UNRESOLVED_DM_REFERENCE',miss.reference,miss.element);row.assessment=(row.active?'':'Inactive/history: ')+'Needs dependency verification';}
 const group=(rs,key)=>rs.reduce((a,r)=>{const k=typeof key==='function'?key(r):r[key];a[k]=(a[k]||0)+1;return a;},{});
 const families=[...new Map(rows.map(r=>[[r.kind,r.type,r.subtype,r.language,r.kind==='OmniScript'||r.kind==='Integration Procedure'?'':r.name,r.author].join('|'),r])).values()];
-const summary={org:cfg.targetOrg,asOf:new Date().toISOString(),counts:group(rows,'kind'),activeCounts:group(rows.filter(r=>r.active),'kind'),familyCounts:group(families,'kind'),signalCounts:group(signals,'code'),activeSignalCounts:group(signals.filter(r=>r.active),'code'),activeScripts:rows.filter(r=>r.active&&r.kind==='OmniScript').map(r=>({name:r.name,type:r.type,subtype:r.subtype,version:r.version,elements:r.elementCount,assessment:r.assessment,signals:r.signalCodes})),remoteClasses:[...new Set(remoteRefs.map(r=>r.value))],missingDm,saveForLaterScripts:rows.filter(r=>r.kind==='OmniScript'&&r.active&&r.saveForLater).map(r=>r.name),dmTypes:group(ds,'Type'),dmInputTypes:group(ds,'InputType'),activeCardDatasourceTypes:group(rows.filter(r=>r.kind==='FlexCard'&&r.active),r=>r.datasourceTypes.join(',')),activeCardActions:group(rows.filter(r=>r.kind==='FlexCard'&&r.active),r=>r.actions.join(',')),coreAssistantCoverage:'Supplemental static assessment, not a runtime test. Check the official report for coverage; the assistant can skip core definitions when standard data model and Metadata API are already enabled.'};
+const summary={org:cfg.targetOrg,parseErrors,asOf:new Date().toISOString(),counts:group(rows,'kind'),activeCounts:group(rows.filter(r=>r.active),'kind'),familyCounts:group(families,'kind'),signalCounts:group(signals,'code'),activeSignalCounts:group(signals.filter(r=>r.active),'code'),activeScripts:rows.filter(r=>r.active&&r.kind==='OmniScript').map(r=>({name:r.name,type:r.type,subtype:r.subtype,version:r.version,elements:r.elementCount,assessment:r.assessment,signals:r.signalCodes})),remoteClasses:[...new Set(remoteRefs.map(r=>r.value))],missingDm,saveForLaterScripts:rows.filter(r=>r.kind==='OmniScript'&&r.active&&r.saveForLater).map(r=>r.name),dmTypes:group(ds,'Type'),dmInputTypes:group(ds,'InputType'),activeCardDatasourceTypes:group(rows.filter(r=>r.kind==='FlexCard'&&r.active),r=>r.datasourceTypes.join(',')),activeCardActions:group(rows.filter(r=>r.kind==='FlexCard'&&r.active),r=>r.actions.join(',')),coreAssistantCoverage:'Supplemental static assessment, not a runtime test. Check the official report for coverage; the assistant can skip core definitions when standard data model and Metadata API are already enabled.'};
 write('org-component-inventory.json',rows);write('org-review-signals.json',signals);write('org-summary.json',summary);write('org-remote-action-references.json',remoteRefs);
 function csv(name,rs){if(!rs.length)return;const keys=[...new Set(rs.flatMap(r=>Object.keys(r)))];const q=v=>'"'+String(v&&typeof v==='object'?JSON.stringify(v):v??'').replaceAll('"','""')+'"';fs.writeFileSync(path.join(out,name),'\uFEFF'+[keys.map(q).join(','),...rs.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n'));}
 csv('org-component-inventory.csv',rows);csv('org-review-signals.csv',signals);
 console.log(JSON.stringify({counts:summary.counts,activeCounts:summary.activeCounts,familyCounts:summary.familyCounts,activeUnresolvedDM:[...new Set(missingDm.filter(x=>x.active).map(x=>x.name+' -> '+x.reference))]},null,2));
+
+if(parseErrors.length)process.exitCode=1;

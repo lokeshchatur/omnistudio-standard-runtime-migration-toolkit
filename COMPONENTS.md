@@ -7,14 +7,14 @@ Only migration facilitation code and instructions authored for the workflow are 
 | Preflight and standard-object collection | Org pinning, sandbox verification, runtime/settings/permission inventories, source-interface scan and paginated reads; identifiers replaced by local configuration |
 | Supplemental local/org/host analysis | Definition inventory, customization and remote-action signals, Data Mapper references, custom LWC namespace usage and generated-component host detection; project-specific names removed |
 | Official assessment adapter | Version-pinned Salesforce assistant invocation, known metadata-write blocking, direct related assessment against a local backup and native report generation |
-| Baseline snapshot | Local archive and hashes, refusal to overwrite a previous baseline |
+| Baseline snapshot | Successful retrieval required; exact file-set and source/archive hash validation; refusal to overwrite a previous baseline |
 | Validation assembly | Matching assessment/source text, separate changed-source project, Apex/LWC manifest and change hashes; no automatic page/site rewrite |
-| Single-attempt runner | Per-org exclusive local marker, live sandbox/baseline checks, separate mutable migration project and interactive Salesforce consents |
-| Language and label recovery | Scoped Translation Workbench update and the original two label Connect API requests, explicit write flags and saved results |
-| State comparison | Read-only settings comparison, with an assessment-time unchanged check |
+| Single-attempt runner | Hash-bound readiness/dependency review, per-org exclusive local marker distinguishing invocation from preparation, live sandbox/baseline checks, verified mutable working copy and interactive Salesforce consents |
+| Language and label recovery | Scoped Translation Workbench update; reviewed selection of failed label Connect API requests, explicit write flags and saved/validated responses |
+| State comparison | Read-only settings and interaction-configuration comparison, with an assessment-time unchanged check |
 | Offline report packaging | Original report navigation, static native disclosures and interactive filters/CSV bridge; generic operator-written status, optional migration input and source embedding; no CDN resources distributed |
 | Documentation and templates | Prerequisites, installation, exact command sequence, administrator tasks, validation/recovery, assessment Markdown, report status and email/Support templates |
-| Local tests and packaging | Source/path safeguards, report behavior checks, explicit archive allowlist and SHA-256 manifest |
+| Local tests and packaging | Positive/negative execution guards, native adapter/parser/report checks, explicit archive allowlist and verifiable SHA-256 manifest; offline Windows/Linux Node 22/24 CI |
 
 ## Excluded
 

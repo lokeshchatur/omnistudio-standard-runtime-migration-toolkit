@@ -1,0 +1,25 @@
+{
+  "orgId": "REPLACE_WITH_SANDBOX_ORG_ID",
+  "decision": "pending",
+  "reviewedBy": "REPLACE_WITH_REVIEWER",
+  "reviewedAt": "REPLACE_WITH_ISO_TIMESTAMP",
+  "coverageReviewed": false,
+  "warningsReviewed": false,
+  "unresolvedBlockers": ["REPLACE: resolve blockers before marking ready"],
+  "evidenceSha256": {
+    "preflight.json": "REPLACE_WITH_FILE_SHA256",
+    "collection-status.json": "REPLACE_WITH_FILE_SHA256",
+    "local-summary.json": "REPLACE_WITH_FILE_SHA256",
+    "org-summary.json": "REPLACE_WITH_FILE_SHA256",
+    "official-full-result.json": "REPLACE_WITH_FILE_SHA256",
+    "backup-sha256.json": "REPLACE_WITH_FILE_SHA256",
+    "verification.json": "REPLACE_WITH_FILE_SHA256"
+  },
+  "runtimeDependencies": {
+    "reviewed": false,
+    "customizationBundleRequired": false,
+    "bundleVersion": "",
+    "lwcModules": [],
+    "messageChannels": []
+  }
+}

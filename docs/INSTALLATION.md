@@ -2,7 +2,7 @@
 
 ## Workstation
 
-Use a supported Node.js version (22 or newer; prefer your organization's supported LTS), npm 10 or newer, Git, PowerShell on Windows, and Salesforce CLI. The bundled assistant README lists `sf >= 2.14.0`; use a supported current CLI in your environment and record its actual version. You need network access to npm, Salesforce login and API endpoints. A browser is needed for login, Setup, UAT and report inspection.
+Use a current supported patch of Node.js 22 (minimum 22.12.0), or Node 24 or newer, npm 10 or newer, Git, PowerShell 7 for the documented commands, and Salesforce CLI. Node 22.12+ is required for the patched ESM parser used by the pinned HTML consumer. CI checks current Node 22/24 on Windows and Linux. The bundled assistant README lists `sf >= 2.14.0`; use a supported current CLI in your environment and record its actual version. You need network access to npm, Salesforce login and API endpoints. A browser is needed for login, Setup, UAT and report inspection.
 
 Install Node.js from [nodejs.org](https://nodejs.org/en/download), Git from [git-scm.com](https://git-scm.com/downloads), and Salesforce CLI using the [official installation guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm).
 
@@ -22,7 +22,7 @@ Extract the bundle into a separate directory, then:
 
 ```powershell
 Set-Location C:\migration\omnistudio-standard-runtime-toolkit
-npm ci
+npm ci --ignore-scripts
 npm test
 npm run check
 Copy-Item config.example.json config.local.json
@@ -41,6 +41,8 @@ sf omnistudio migration migrate --help
 
 Do not silently upgrade the local assistant: related-assessment/report generation uses its internal modules. A separately installed CLI plugin can have a different version; inspect `sf plugins` before using the direct commands.
 
+Install from the committed lockfile. It includes explicit parser and transitive dependency overrides while preserving the assistant version; see [hardening and validation](HARDENING.md). Run `npm audit --audit-level=moderate` and review new findings rather than using a forced assistant upgrade.
+
 ## Authenticate and confirm the sandbox
 
 ```powershell
@@ -51,11 +53,15 @@ sf org list --json
 
 Use your sandbox My Domain URL for login when required by your organization. Enter the actual ID returned by the query in the local configuration. Do not use `sf org display --verbose` in report attachments; it can expose authentication details. The scripts use existing Salesforce CLI authentication and do not require passwords or tokens in configuration.
 
+## Install the Salesforce runtime-content package
+
+Follow [Install Salesforce Support runtime content](RUNTIME_CONTENT_INSTALLATION.md) for the complete user and AI-agent walkthrough. It includes registry-scoped authentication, masked or injected key input, pinned npm installation, sandbox identity checks, backup, ordered deployment with recorded job IDs, verification and recovery. Run that procedure in a private working directory. The toolkit dependency installation above and the runtime-content installation have separate purposes.
+
 ## Org and administrator prerequisites
 
 Have an administrator confirm licenses, permission-set licenses, access to standard OmniStudio objects, metadata/API permissions, deployment rights, Apex testing rights, and the intended designer/runtime settings. Plan separate development and testing sandboxes and a production release process. The full manual list is in [ADMINISTRATOR_STEPS.md](ADMINISTRATOR_STEPS.md).
 
-Custom base-component imports such as `c/omniscriptBaseMixin` require compatible runtime customization components in the org. The pinned assistant deployer references `@omnistudio/omniscript_customization@250.0.0`. Confirm the supported bundle/version for the installed Foundation package; do not infer compatibility from that hard-coded version. Obtain any required repository access through the supported Salesforce process. Do not redistribute the downloaded bundle in this repository.
+Custom base-component imports such as `c/omniscriptBaseMixin` require compatible runtime customization components in the org. The pinned assistant deployer references `@omnistudio/omniscript_customization@250.0.0`; Support's guidance for this workflow is `254.0.0` or a higher confirmed-compatible version. Resolve compatibility with Support rather than inferring it from the assistant's hard-coded version. Open a Salesforce Support case to obtain the required NPM registry access key; the public GitHub repository does not provide that key or access entitlement. Follow the complete walkthrough linked above. Do not redistribute the downloaded bundle in this repository.
 
 Some Salesforce guidance and release notes differ about whether Support-provided deployment access is needed. The pinned implementation still accepts `OMA_AUTH_KEY`; determine requirements for the specific tool/bundle in use. See [the Foundation procedure](https://help.salesforce.com/s/articleView?id=xcloud.os_migrate_phase1_step3_migrate_foundation_std_dm_std_runtime.htm&language=en_US&type=5) and [the release-note correction](https://help.salesforce.com/s/articleView?id=release-notes.rn_change_log.htm&language=en_US&release=260&type=5). Use [the Support request template](../templates/SUPPORT_REQUEST.md) when access or version compatibility remains unresolved.
 

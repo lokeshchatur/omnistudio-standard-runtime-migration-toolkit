@@ -15,13 +15,13 @@ This recovery was created for failures involving Translation Workbench / `Extern
 1. Confirm the migration was attempted once in the intended sandbox. Preserve its native report and state marker.
 2. Enable Translation Workbench in Setup, add required languages/translators and confirm label capacity. Alternatively run `fix-language-prerequisite.cjs --apply --confirm-org <org-id>`, then finish language/user configuration manually.
 3. Confirm the scoped recovery is appropriate for the installed assistant/API. This helper uses the same two Connect API operations as the original workflow; it is not a general repair for arbitrary label errors.
-4. Run only:
+4. Copy `templates/label-recovery-review.example.json` to `work/label-recovery-review.json`. Set the sandbox `orgId`, reviewer, and `failedSteps` to only the operations confirmed failed in the original report: `clone-custom-labels` and/or `clone-custom-label-localizations`. Reference a preserved failure evidence file using a path relative to `work/`, and record its lowercase SHA-256 as `failureEvidenceSha256` (`(Get-FileHash <file> -Algorithm SHA256).Hash.ToLowerInvariant()`). Then run:
 
 ```powershell
 node scripts/retry-label-step.cjs --apply --confirm-org YOUR_18_CHARACTER_ORG_ID
 ```
 
-It POSTs `clone-custom-labels` and then `clone-custom-label-localizations` to `/services/data/<api-version>/connect/omni-runtime/omniscript/`, with `namespace` from configuration. Results are saved after each operation. It refuses to overwrite earlier retry evidence. If a request fails or partially succeeds, inspect saved and org-side outcomes before taking further action; do not delete evidence to blindly retry.
+It POSTs only the reviewed failed operations to `/services/data/v<api-version>/connect/omni-runtime/omniscript/`, with `namespace` from configuration. When both are selected, labels run before localizations. Results are saved after each operation. Unknown or unsuccessful statuses stop execution. It refuses to overwrite earlier retry evidence. If a request fails or partially succeeds, inspect saved and org-side outcomes before taking further action; do not delete evidence to blindly retry.
 
 5. Verify created/skipped/failed label statuses and actual translations in the org. The localization result-entry count must not be called a count of translations created.
 6. Add the later recovery to the current status panel with its saved evidence; leave the original migration report unchanged.
@@ -43,6 +43,12 @@ Inspect the native HTML and CSV reports, post-migration action items, actual dep
 ## Attempt marker already exists
 
 The guard intentionally blocks the next run after any recorded attempt, including an interruption or declined consent. Keep `.migration-state/` with the private change evidence. Do not remove it to bypass the guard. Use supported individual recovery or a fresh development sandbox, as prescribed by the [Foundation migration procedure](https://help.salesforce.com/s/articleView?id=xcloud.os_migrate_phase1_step3_migrate_foundation_std_dm_std_runtime.htm&language=en_US&type=5).
+
+Current markers distinguish preparation from native invocation. Label recovery accepts `assistantInvoked: true` and completed older markers whose phase starts `Assistant returned;` and has a valid finish timestamp. Preparation-only attempts and ambiguous older failure markers require investigation of the original report/org state; the recovery helper does not guess that migration ran.
+
+## Readiness review or backup verification failed
+
+Follow the readiness section of the [runbook](MIGRATION_RUNBOOK.md). Earlier assessment output may lack collection status, parse-error arrays or the interaction-configuration comparison; regenerate those through the hardened helpers and review the results. Preserve old evidence privately. Do not label an older report as complete by manually adding missing fields. Added/changed backup files require investigation and a new deliberate baseline, not overwriting its saved hashes.
 
 ## Offline reports do not behave as expected
 

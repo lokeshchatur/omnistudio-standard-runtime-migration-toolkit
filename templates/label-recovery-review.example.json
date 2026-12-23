@@ -1,0 +1,7 @@
+{
+  "orgId": "REPLACE_WITH_SANDBOX_ORG_ID",
+  "reviewedBy": "REPLACE_WITH_REVIEWER",
+  "failedSteps": [],
+  "failureEvidenceFile": "REPLACE_WITH_PRIVATE_FAILURE_REPORT_PATH",
+  "failureEvidenceSha256": "REPLACE_WITH_FILE_SHA256"
+}

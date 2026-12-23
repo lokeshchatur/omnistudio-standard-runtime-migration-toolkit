@@ -1,38 +1,49 @@
-# GitHub repository handoff
+# Repository handoff and release checks
 
-The prepared folder is an independent repository payload. No remote URL is configured, and no commit or push is performed by preparing it. Use the repository URL supplied later. Do not initialize or publish the surrounding Salesforce workspace.
+The public toolkit lives at [lokeshchatur/omnistudio-standard-runtime-migration-toolkit](https://github.com/lokeshchatur/omnistudio-standard-runtime-migration-toolkit). Use a dedicated clone. Never initialize or publish the surrounding Salesforce application workspace.
 
 ## Verify the payload
 
 ```powershell
-npm ci
+npm ci --ignore-scripts
 npm test
 npm run check
+npm audit --audit-level=moderate
 npm run bundle
+node scripts/check-bundle.cjs --manifest
 ```
 
-`bundle-files.txt` is the explicit publication allowlist. `npm run check` checks listed files, local Markdown targets, syntax, prohibited paths and known org-specific content patterns. `npm run bundle` writes a sibling ZIP and `BUNDLE-MANIFEST.json` with file sizes and SHA-256 hashes. Dependencies, private work and runtime artifacts are not added to that ZIP. The checker is a practical packaging check; review the staged diff as well.
+`bundle-files.txt` is the publication allowlist. The checker validates listed paths, local Markdown targets, syntax and known org-specific patterns. `npm run bundle` writes a sibling ZIP and `BUNDLE-MANIFEST.json` with file sizes and SHA-256 hashes. `--manifest` verifies the saved manifest against the current files. Dependencies, private work and Salesforce runtime artifacts are excluded. Review the staged diff as well; the checker does not detect every possible secret or proprietary detail.
 
-## Empty destination repository
+## Publish through a pull request
 
-In a **separate extracted toolkit directory**, after receiving the URL:
+From a clean dedicated clone:
 
 ```powershell
-git init --initial-branch=main
+git switch main
+git pull --ff-only
+git switch -c docs/describe-your-change
+# Edit only the reusable tooling/documentation, then run the verification above.
 git add --pathspec-from-file=bundle-files.txt
 git add BUNDLE-MANIFEST.json
+git diff --cached --check
 git diff --cached --stat
 git diff --cached
 git status --short
-git commit -m "Add OmniStudio standard runtime migration toolkit"
-git remote add origin YOUR_GITHUB_REPOSITORY_URL
-git push --set-upstream origin main
+git commit -m "Describe the toolkit change"
+git push --set-upstream origin HEAD
 ```
 
-These commands are future publication steps. Choose an appropriate repository visibility and organizational license before publishing. The toolkit does not set a license on your behalf.
+Open a pull request against `main`, inspect the changed-file list and CI results, and follow the repository's required reviews. Do not force-push to `main` or disable protection to publish. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Existing destination repository
+## Maintainer settings
 
-Clone the supplied repository into a new directory, copy only allowlisted toolkit files plus `BUNDLE-MANIFEST.json`, and use a new branch following that repository's contribution process. Preserve existing content and history. Do not force-push or overwrite an existing README/branch without reviewing how the toolkit should fit the repository.
+In GitHub repository Settings, keep `main` protected by a ruleset or branch-protection rule that requires pull requests. Configure the intended approving reviews, code-owner review, resolved conversations and the four `Offline / ...` CI checks after their first successful run. Restrict bypass permission according to your maintenance process. CODEOWNERS identifies the maintainer; it does not enforce these settings by itself. A sole maintainer cannot approve their own PR, so choose an additional trusted reviewer if mandatory approval would otherwise block releases.
 
-Before committing, confirm that the staged diff contains only the toolkit. Generated assessment HTML can contain proprietary diffs and org details even with full-source embedding off; it belongs in approved private evidence storage, not this reusable repository.
+Keep repository access least-privileged: public contributors can fork and propose PRs without write access. Enable private vulnerability reporting and available secret/dependency alerts as appropriate. Avoid making workflows that need org credentials part of public contribution checks.
+
+## License and release evidence
+
+The repository contains the maintainer's [MIT license](../LICENSE), and the package manifest and publication allowlist include it. It applies to authored toolkit material; Salesforce and other third-party resources retain their own terms. Do not package downloaded runtime bundles or entitlement keys.
+
+Before community promotion, retain the reviewed commit/PR, passing CI, dependency-audit date and documented scope limitations. A GitHub release may attach the allowlisted ZIP generated from that exact reviewed commit. Generated assessment HTML, inventories and deployment reports can contain proprietary diffs and org details; keep them in approved private evidence storage.

@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Reusable assessment, migration preparation and offline reporting helpers",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
   "scripts": {
     "test": "node --test tests/*.test.cjs",
     "check": "node scripts/check-bundle.cjs",
@@ -12,8 +14,18 @@
   "dependencies": {
     "@salesforce/core": "8.32.6",
     "@salesforce/plugin-omnistudio-migration-tool": "2.0.0-rc.71",
-    "@xmldom/xmldom": "0.9.10",
+    "@xmldom/xmldom": "0.9.12",
     "jsdom": "25.0.1",
     "jszip": "3.10.1"
+  },
+  "license": "MIT",
+  "overrides": {
+    "parse5": "8.1.1",
+    "@oclif/core": {
+      "minimatch": "11.0.22"
+    },
+    "@types/shelljs": {
+      "glob": "15.0.10"
+    }
   }
 }
