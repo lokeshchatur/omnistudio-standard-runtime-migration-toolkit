@@ -83,7 +83,7 @@ Pop-Location
 
 If deploying Apex separately, create and review a separate `apex-package.xml` containing only the intended Apex and tests; use that **same manifest** in both validation and deployment. Keep LWC/page work explicitly pending until deployed and tested.
 
-## 5. Complete prerequisites and run the assistant once
+## 5. Review readiness, complete prerequisites and run the assistant once
 
 Complete [administrator preparation](ADMINISTRATOR_STEPS.md), compatibility checks and backups first. If Translation Workbench is still disabled, enable it manually in Setup or use the scoped helper:
 
@@ -93,13 +93,36 @@ node scripts/fix-language-prerequisite.cjs --apply --confirm-org $expectedOrgId
 
 Configure translators/languages in Setup afterwards. If prerequisite changes altered the assessed baseline, archive old evidence, refresh the relevant snapshots/assessments, and review again before proceeding.
 
+Install any required standard-runtime customization content using the [authenticated registry and deployment walkthrough](RUNTIME_CONTENT_INSTALLATION.md). Support's guidance for this scenario is version `254.0.0` or a higher version confirmed compatible with the target. Review the full transitive dependency inventory, including message channels, DocGen and custom application components. A proposed import of `c/omniscriptBaseMixin` requires that component in the target before migration starts.
+
+Create the private readiness record:
+
+```powershell
+Copy-Item ./templates/readiness-review.example.json (Join-Path $work 'readiness-review.json')
+```
+
+Have the responsible reviewer edit that file: set the actual `orgId`, `reviewedBy` and ISO `reviewedAt`; review coverage and warnings; document and resolve blockers; inventory runtime `lwcModules` and `messageChannels` by developer name. For message channel imports, include the `__c` suffix. Set `customizationBundleRequired` and the actual compatible `bundleVersion` when applicable. Mark dependency/coverage/warning review flags true and `decision` as `ready` only after that review. Empty inventory lists are valid only when no dependencies are needed. Do not treat filling out a template as evidence of readiness.
+
+Bind that decision to the exact evidence reviewed:
+
+```powershell
+$reviewFile = Join-Path $work 'readiness-review.json'
+$review = Get-Content $reviewFile -Raw | ConvertFrom-Json
+foreach ($property in $review.evidenceSha256.PSObject.Properties) {
+    $property.Value = (Get-FileHash (Join-Path $work $property.Name) -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+$review | ConvertTo-Json -Depth 10 | Set-Content $reviewFile -Encoding utf8
+```
+
+The runner requires complete preflight/org collection, error-free local/org parsing, full related assessment, unchanged assessment-time settings/interaction configuration, and the reviewed evidence hashes. It verifies the backup's complete file set and hashes, plus the ZIP hash. It also checks target LWC modules/message channels, including imports inferred from proposed LWC diffs. Regenerated evidence invalidates the old review; review the new results before rebinding. Missing evidence, unresolved native failures/manual-intervention items, unknown dependencies or unexplained state changes must be investigated first. Resolve issues and reassess against a newly reviewed baseline when needed; do not alter assessment results to make the gate pass.
+
 ```powershell
 node scripts/run-migration-once.cjs --apply --confirm-org $expectedOrgId
 ```
 
 Use the printed `migration-project` path for the existing project prompt. Read the consents. Answer **n** to automatic deployment. Do not supply the baseline or validation project as the assistant's mutable working project. Retain interactive terminal output privately without secrets.
 
-The wrapper creates `.migration-state/<org-id>.json` exclusively before invoking the assistant. Failed, interrupted or declined attempts still retain the marker for investigation. Do not delete it to force another run. Check org-side evidence and seek supported recovery or a fresh sandbox. Another clone/workstation bypasses this local protection, so the administrator must also check migration history.
+The wrapper creates `.migration-state/<org-id>.json` exclusively before preparing the working copy, then records whether the assistant was invoked. Failed, interrupted or declined attempts still retain the marker for investigation. Do not delete it to force another run. Check org-side evidence and seek supported recovery or a fresh sandbox. Another clone/workstation bypasses this local protection, so the administrator must also check migration history. A returned assistant command still requires report, deployment and business-outcome verification.
 
 Direct CLI equivalent, for reference only (do not run this in addition to the wrapper):
 
@@ -137,6 +160,6 @@ The earlier workflow also used quick deploy after a test-bearing validation. Cur
 node scripts/verify-state.cjs
 ```
 
-After migration, a changed setting may be intentional; review it against the approved target state instead of using `--expect-unchanged`. This helper checks settings and identity only. Review interaction configuration, labels, definition counts, changed Apex/LWC source, activation, hosting pages and deployment evidence separately. Complete [administrator/UAT tasks](ADMINISTRATOR_STEPS.md).
+After migration, a changed setting may be intentional; review it against the approved target state instead of using `--expect-unchanged`. This helper checks settings, interaction configuration and identity. Review labels, definition counts, changed Apex/LWC source, activation, hosting pages and deployment evidence separately. Complete [administrator/UAT tasks](ADMINISTRATOR_STEPS.md).
 
 Write an evidence-based status and package the offline reports using [ASSESSMENT_REPORT_GENERATION.md](../ASSESSMENT_REPORT_GENERATION.md). Outstanding dependencies or untested journeys must remain explicit. Assessment success alone must never be presented as migration completion.

@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
 const {root,contained}=require('./lib/config.cjs');
 function bundleFiles() {
   const files=fs.readFileSync(path.join(root,'bundle-files.txt'),'utf8').trim().split(/\r?\n/);
@@ -25,5 +25,11 @@ function check() {
   console.log('Checked '+files.length+' allowlisted tooling/documentation files.');
   return files;
 }
-if(require.main===module){try{check();}catch(e){console.error(e.message);process.exitCode=1;}}
+function checkManifest(files) {
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,'BUNDLE-MANIFEST.json'),'utf8'));
+  if(JSON.stringify(Object.keys(manifest.files).sort())!==JSON.stringify([...files].sort()))throw Error('Bundle manifest file list does not match allowlist');
+  for(const name of files){const bytes=fs.readFileSync(path.join(root,name));if(manifest.files[name].bytes!==bytes.length||manifest.files[name].sha256!==crypto.createHash('sha256').update(bytes).digest('hex'))throw Error('Stale bundle manifest: '+name);}
+  console.log('Verified bundle manifest sizes and SHA-256 hashes.');
+}
+if(require.main===module){try{const files=check();if(process.argv.includes('--manifest'))checkManifest(files);}catch(e){console.error(e.message);process.exitCode=1;}}
 module.exports={bundleFiles,check};

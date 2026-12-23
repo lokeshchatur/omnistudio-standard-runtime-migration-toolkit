@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path');const {config}=require('./lib/config.cjs');const cfg=config(),base=path.join(cfg.backup,'force-app/main/default');
 const files=p=>fs.existsSync(p)?fs.readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(p,e.name)):[path.join(p,e.name)]):[];
 const generated=new Set;
-for(const d of fs.readdirSync(path.join(base,'lwc'),{withFileTypes:true}).filter(x=>x.isDirectory())){
+for(const d of (fs.existsSync(path.join(base,'lwc'))?fs.readdirSync(path.join(base,'lwc'),{withFileTypes:true}):[]).filter(x=>x.isDirectory())){
  const p=path.join(base,'lwc',d.name,d.name+'.js-meta.xml');const s=fs.existsSync(p)?fs.readFileSync(p,'utf8'):'';
  if(/^cf[A-Z]/.test(d.name)||/Omniscript Auto-generated/i.test(s)||(fs.existsSync(path.join(base,'lwc',d.name,d.name+'.js'))&&fs.readFileSync(path.join(base,'lwc',d.name,d.name+'.js'),'utf8').includes('OmniscriptHeader')))generated.add(d.name);
 }

@@ -13,7 +13,9 @@ The implemented path is **OmniStudio Foundation (`omnistudio` namespace), standa
 3. Follow the [migration runbook and command sequence](docs/MIGRATION_RUNBOOK.md).
 4. Generate shareable reports using [ASSESSMENT_REPORT_GENERATION.md](ASSESSMENT_REPORT_GENERATION.md).
 5. Use [troubleshooting and recovery](docs/TROUBLESHOOTING.md) for failed individual steps.
-6. Use [repository handoff](docs/REPOSITORY_HANDOFF.md) when the GitHub URL is available.
+6. Read [hardening and validation limits](docs/HARDENING.md) and use [the contribution process](CONTRIBUTING.md) for improvements.
+
+For private-registry authentication, local package installation, ordered sandbox deployment and verification, follow [Install Salesforce Support runtime content](docs/RUNTIME_CONTENT_INSTALLATION.md).
 
 Review the proposed Apex, LWC and host changes using [technical remediation guidance](docs/TECHNICAL_REMEDIATION.md).
 
@@ -27,13 +29,15 @@ Review the proposed Apex, LWC and host changes using [technical remediation guid
 | `snapshot-backup.cjs` | ZIP and SHA-256 inventory of retrieved baseline | Local files |
 | `run-official-assess.cjs --related` | Official assessment with metadata-write guards; related assessment against retrieved source | Reads; guards known metadata write methods |
 | `prepare-validation.cjs` | Apply assessment diffs in a separate project after matching the original text | Local files |
-| `verify-state.cjs` | Compare before/after runtime and ExperienceBundle settings | Reads |
-| `run-migration-once.cjs` | Record a local per-org attempt marker and invoke Salesforce's assistant interactively | **Writes** |
+| `verify-state.cjs` | Compare before/after runtime, ExperienceBundle settings and interaction configuration | Reads |
+| `run-migration-once.cjs` | Require reviewed evidence, verified backup and runtime dependencies; record a local per-org attempt marker and invoke Salesforce's assistant interactively | **Writes** |
 | `fix-language-prerequisite.cjs` | Enable Translation Workbench if needed | **Writes** |
-| `retry-label-step.cjs` | Recover the two label Connect API operations after a recorded migration attempt | **Writes** |
+| `retry-label-step.cjs` | Recover only reviewed failed label Connect API operations after a confirmed migration invocation | **Writes** |
 | `build-email-reports.cjs` | Combine existing reports into static and interactive offline HTML copies | Local files |
 
 Run helpers from the toolkit root, for example `node scripts/preflight.cjs`. Configure `config.local.json` first. Mutation helpers require `--apply --confirm-org <18-character-org-id>` and verify the actual sandbox. Native assistant consent prompts still require an operator's response.
+
+Migration also requires `work/readiness-review.json`, created from the supplied template after reviewing collection, assessment, backup and dependency evidence. Label recovery uses a separate reviewed failure record. Follow the [runbook](docs/MIGRATION_RUNBOOK.md) for these required gates. Collection and parsing errors return failure and must be resolved before proceeding.
 
 The write guards and attempt marker are local safeguards, not org-wide locks or a complete transaction rollback mechanism. A new clone or another computer cannot know the org's migration history. Keep the attempt evidence with the change record.
 
@@ -130,10 +134,20 @@ Record the results and remaining blockers in the assessment/migration status. Co
 ## Local verification
 
 ```powershell
-npm ci
+npm ci --ignore-scripts
 npm test
 npm run check
+npm audit --audit-level=moderate
 npm run bundle
+node scripts/check-bundle.cjs --manifest
 ```
 
 These checks and packaging commands make no Salesforce calls. The ZIP is built from an explicit file allowlist; `work/`, local configuration and migration state are excluded even when present.
+
+CI runs the offline checks on Windows/Linux and Node 22/24. See [hardening and validation](docs/HARDENING.md) for dependency overrides, tested behavior and remaining live-org acceptance work.
+
+## License and contributions
+
+This toolkit's authored code and documentation are available under the [MIT license](LICENSE). Salesforce's customization content and other third-party packages retain their own licenses and access terms; they are not distributed here. This is a community toolkit and does not imply Salesforce endorsement.
+
+Contribute through a pull request using [CONTRIBUTING.md](CONTRIBUTING.md). Handle sensitive reports using [SECURITY.md](SECURITY.md). Maintainers can follow [repository handoff and release checks](docs/REPOSITORY_HANDOFF.md).
