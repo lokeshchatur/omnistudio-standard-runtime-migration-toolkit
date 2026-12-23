@@ -1,4 +1,4 @@
-# OmniStudio standard runtime migration toolkit
+# Salesforce OmniStudio standard runtime migration toolkit
 
 Reusable helpers and operating instructions created for assessing and facilitating a move from the OmniStudio managed package runtime to Salesforce's OmniStudio standard runtime.
 

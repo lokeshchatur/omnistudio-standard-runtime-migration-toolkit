@@ -1,7 +1,7 @@
 {
   "name": "omnistudio-standard-runtime-toolkit",
   "version": "1.0.0",
-  "createdAt": "2026-12-23T22:06:03.531Z",
+  "createdAt": "2026-12-23T23:22:23.369Z",
   "files": {
     ".gitattributes": {
       "bytes": 45,
@@ -44,8 +44,8 @@
       "sha256": "bc35db0cbef30df6303a52b8643395b79865dcf11ce5039a711d18623ff43920"
     },
     "README.md": {
-      "bytes": 12594,
-      "sha256": "bdf16eb57b3fd7daa53dfb113a6070318907d5234cb8a7739e764553b28b77da"
+      "bytes": 12605,
+      "sha256": "95af37d45781c4615533ece312456e594a93b62eac4ef87cddf2d01a6f7d9ea1"
     },
     "SECURITY.md": {
       "bytes": 990,
@@ -76,8 +76,8 @@
       "sha256": "79b375918ac16118c77abca8aed888452ae908a60ec41fd597e859012cbc77d5"
     },
     "docs/REPOSITORY_HANDOFF.md": {
-      "bytes": 3300,
-      "sha256": "86b4c334ec530e945f4c67a99ed316dcfd6a7ac2a22ba4af5c79a0d6f2d34f8f"
+      "bytes": 3322,
+      "sha256": "7ede47ae264fa9f026e774504d70bef429926f33e52664ac8700c105089d5a07"
     },
     "docs/RUNTIME_CONTENT_INSTALLATION.md": {
       "bytes": 22208,

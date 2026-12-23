@@ -1,6 +1,6 @@
 # Repository handoff and release checks
 
-The public toolkit lives at [lokeshchatur/omnistudio-standard-runtime-migration-toolkit](https://github.com/lokeshchatur/omnistudio-standard-runtime-migration-toolkit). Use a dedicated clone. Never initialize or publish the surrounding Salesforce application workspace.
+The public toolkit lives at [lokeshchatur/salesforce-omnistudio-standard-runtime-migration-toolkit](https://github.com/lokeshchatur/salesforce-omnistudio-standard-runtime-migration-toolkit). Use a dedicated clone. Never initialize or publish the surrounding Salesforce application workspace.
 
 ## Verify the payload
 
